@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, X, Users as UsersIcon, FileSpreadsheet, MessageSquare, Search, KeyRound } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Users as UsersIcon, FileSpreadsheet, MessageSquare, Search, KeyRound, Car } from "lucide-react";
 import toast from "react-hot-toast";
 import AppLayout from "@/components/layout/AppLayout";
 import Pagination from "@/components/Pagination";
@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { userService, vehiculeService, chauffeurComptesService } from "@/services/api";
 import ImportChauffeursModal from "@/components/users/ImportChauffeursModal";
 import RechercheVehicule from "@/components/users/RechercheVehicule";
+import MajVehiculesModal from "@/components/users/MajVehiculesModal";
 import type { UserAccount, Vehicule } from "@/types";
 
 
@@ -51,6 +52,7 @@ export default function UsersPage() {
   const [pageSize, setPageSize] = useState(15);
   const [vehicules, setVehicules] = useState<Vehicule[]>([]);
   const [importOuvert, setImportOuvert] = useState(false);
+  const [majVehiculesOuvert, setMajVehiculesOuvert] = useState(false);
   const [recherche, setRecherche] = useState("");
   const [filtreRole, setFiltreRole] = useState("");
 
@@ -139,6 +141,10 @@ export default function UsersPage() {
           <p className="text-gray-500 text-sm mt-0.5">Gestion des accès à la plateforme</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <button onClick={() => setMajVehiculesOuvert(true)}
+            className="flex items-center gap-2 px-4 py-2 border border-camublue-900 text-camublue-900 hover:bg-camublue-900/5 rounded-xl text-sm font-semibold transition">
+            <Car size={15} /><span>Mettre à jour les véhicules</span>
+          </button>
           <button onClick={() => setImportOuvert(true)}
             className="flex items-center gap-2 px-4 py-2 border border-camublue-900 text-camublue-900 hover:bg-camublue-900/5 rounded-xl text-sm font-semibold transition">
             <FileSpreadsheet size={15} /><span>Importer des chauffeurs</span>
@@ -333,6 +339,10 @@ export default function UsersPage() {
             </form>
           </div>
         </div>
+      )}
+      {majVehiculesOuvert && (
+        <MajVehiculesModal onClose={() => setMajVehiculesOuvert(false)}
+          onAjoutes={() => vehiculeService.getAll().then(setVehicules).catch(() => {})} />
       )}
       {importOuvert && <ImportChauffeursModal onClose={() => setImportOuvert(false)} onImporte={load} />}
     </AppLayout>

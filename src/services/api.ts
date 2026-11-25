@@ -14,7 +14,7 @@ import type {
   SuiviPanne, SuiviPannePage, FiltresSuiviPanne, PannesFilters, ImportSuiviPanneResult,
   Pneumatique, PneumatiquePage, FiltresPneumatiques, PneumatiquesFilters, ImportPneumatiqueResult,
   SuiviSinistre, SuiviSinistrePage, SinistresFilters, ImportSinistreResult,
-  ResultatImportChauffeurs, StatutSms,
+  ResultatImportChauffeurs, StatutSms, ResultatImportVehicules,
 } from "@/types";
 
 
@@ -36,6 +36,13 @@ export const vehiculeService = {
   },
   remove: async (id: number): Promise<void> => {
     await axios.delete(`/api/vehicules/${id}`);
+  },
+  /** Export Excel des véhicules : aperçu des plaques absentes, ou ajout si appliquer. */
+  importerManquants: async (file: File, appliquer: boolean): Promise<ResultatImportVehicules> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("appliquer", String(appliquer));
+    return (await axios.post("/api/vehicules/import-manquants", form, { timeout: 0 })).data;
   },
 };
 

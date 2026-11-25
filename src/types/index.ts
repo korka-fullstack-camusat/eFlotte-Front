@@ -581,3 +581,12 @@ export interface StatsDemandes {
   derniere_nouvelle: string | null;
   total: number;
 }
+
+export interface ResultatImportVehicules {
+  en_base: number;
+  dans_fichier: number;
+  deja_en_base: number;
+  manquants: { plaque: string; marque: string | null; modele: string | null }[];
+  ignores: { plaque: string; raison: string }[];
+  ajoutes: number;
+}
