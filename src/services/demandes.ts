@@ -11,4 +11,5 @@ export const demandeService = {
   stats: async (): Promise<StatsDemandes> => (await axios.get(`${BASE}/stats`)).data,
   maj: async (id: number, statut: StatutDemande, commentaire?: string): Promise<DemandeVehicule> =>
     (await axios.patch(`${BASE}/${id}`, { statut, commentaire })).data,
+  supprimer: async (id: number): Promise<void> => { await axios.delete(`${BASE}/${id}`); },
 };

@@ -17,8 +17,27 @@ const proxy = {
   "/telechargements": { target: cible, changeOrigin: true },
 };
 
+// Version web de l'app mobile (public/mobile, iPhone) : /mobile et ses écrans → /mobile/index.html
+// (serveur de développement et « vite preview » ; en production Nginx fait de même).
+type Requete = { url?: string };
+const appMobile = () => {
+  const reecrire = (req: Requete, _res: unknown, next: () => void) => {
+    const chemin = (req.url ?? "").split("?")[0];
+    if (chemin === "/mobile" || (chemin.startsWith("/mobile/") && !chemin.split("/").pop()!.includes("."))) {
+      req.url = "/mobile/index.html" + (req.url!.includes("?") ? req.url!.slice(req.url!.indexOf("?")) : "");
+    }
+    next();
+  };
+  type Serveur = { middlewares: { use: (f: typeof reecrire) => void } };
+  return {
+    name: "app-mobile",
+    configureServer: (s: Serveur) => { s.middlewares.use(reecrire); },
+    configurePreviewServer: (s: Serveur) => { s.middlewares.use(reecrire); },
+  };
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), appMobile()],
   resolve: {
     alias: { "@": dossierSrc },
   },

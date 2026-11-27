@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Inbox, ArrowUpFromLine, Wrench, Droplets, Search, X, Loader2, RefreshCw, Phone, MapPin, Gauge, UserCog, Mail, CheckCircle2,
+  Inbox, ArrowUpFromLine, Wrench, Droplets, Search, X, Loader2, RefreshCw, Phone, MapPin, Gauge, UserCog, Mail, CheckCircle2, Trash2, AlertTriangle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import AppLayout from "@/components/layout/AppLayout";
@@ -163,6 +163,60 @@ function ModalDemande({ demande, lectureSeule, onClose, onMaj }: {
   );
 }
 
+/** Validation avant suppression d'une demande. */
+function ModalSuppression({ demande, onClose, onSupprimee }: { demande: DemandeVehicule; onClose: () => void; onSupprimee: () => void }) {
+  const [envoi, setEnvoi] = useState(false);
+  const n = NATURES[demande.nature];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !envoi) onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [envoi, onClose]);
+
+  const supprimer = async () => {
+    setEnvoi(true);
+    try {
+      await demandeService.supprimer(demande.id);
+      toast.success("Demande supprimée");
+      onSupprimee();
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      toast.error(typeof detail === "string" ? detail : "Suppression impossible");
+      setEnvoi(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !envoi && onClose()}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="supp-titre" aria-describedby="supp-texte" onClick={e => e.stopPropagation()}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
+            <AlertTriangle size={20} className="text-red-600" aria-hidden />
+          </div>
+          <div>
+            <p id="supp-titre" className="font-bold text-gray-900">Supprimer cette demande ?</p>
+            <p id="supp-texte" className="text-sm text-gray-600 mt-1">
+              {n?.label ?? demande.nature} · <span className="font-semibold">{demande.immatriculation}</span> · {demande.nom_chauffeur}
+              <br />{formatDateHeure(demande.created_at)}
+            </p>
+            <p className="text-sm text-red-700 mt-3">Cette action est définitive : la demande disparaît aussi de l'application du chauffeur.</p>
+          </div>
+        </div>
+        <div className="flex gap-2 mt-6">
+          <button onClick={onClose} disabled={envoi} autoFocus
+            className="flex-1 border border-gray-200 rounded-xl py-2.5 text-sm font-medium hover:bg-gray-50">Annuler</button>
+          <button onClick={supprimer} disabled={envoi}
+            className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-xl py-2.5 text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
+            {envoi ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DemandesPage() {
   const { isViewer } = useAuth();
   const nouvelles = useDemandesNouvelles();
@@ -177,6 +231,7 @@ export default function DemandesPage() {
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState(false);
   const [ouverte, setOuverte] = useState<DemandeVehicule | null>(null);
+  const [aSupprimer, setASupprimer] = useState<DemandeVehicule | null>(null);
 
   // Recherche : on attend la fin de la saisie
   useEffect(() => {
@@ -271,7 +326,7 @@ export default function DemandesPage() {
                   <th scope="col" className="text-left px-3 py-2.5 font-semibold">Technicien</th>
                   <th scope="col" className="text-left px-3 py-2.5 font-semibold">Chauffeur</th>
                   <th scope="col" className="text-left px-3 py-2.5 font-semibold">Statut</th>
-                  <th scope="col" className="text-center px-3 py-2.5 font-semibold">Action</th>
+                  <th scope="col" className="text-center px-3 py-2.5 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -297,11 +352,19 @@ export default function DemandesPage() {
                         {d.telephone && <p className="text-xs text-gray-400">{d.telephone}</p>}
                       </td>
                       <td className="px-3 py-2.5"><BadgeStatut statut={d.statut} /></td>
-                      <td className="px-3 py-2.5 text-center">
-                        <button onClick={() => setOuverte(d)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-camublue-900/10 text-camublue-900 hover:bg-camublue-900 hover:text-white transition whitespace-nowrap">
-                          {isViewer ? "Voir" : d.statut === "NOUVELLE" ? "Traiter" : "Ouvrir"}
-                        </button>
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button onClick={() => setOuverte(d)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-camublue-900/10 text-camublue-900 hover:bg-camublue-900 hover:text-white transition whitespace-nowrap">
+                            {isViewer ? "Voir" : d.statut === "NOUVELLE" ? "Traiter" : "Ouvrir"}
+                          </button>
+                          {!isViewer && (
+                            <button onClick={() => setASupprimer(d)} aria-label={`Supprimer la demande ${d.immatriculation}`} title="Supprimer"
+                              className="p-1.5 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600 transition">
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -316,6 +379,15 @@ export default function DemandesPage() {
         )}
       </div>
 
+      {aSupprimer && (
+        <ModalSuppression demande={aSupprimer} onClose={() => setASupprimer(null)}
+          onSupprimee={() => {
+            setASupprimer(null);
+            // Dernière ligne de la page supprimée : page précédente
+            if (donnees && donnees.items.length === 1 && page > 1) setPage(p => p - 1); else charger();
+            rafraichirDemandesNouvelles();
+          }} />
+      )}
       {ouverte && (
         <ModalDemande demande={ouverte} lectureSeule={isViewer} onClose={() => setOuverte(null)}
           onMaj={() => { setOuverte(null); charger(); rafraichirDemandesNouvelles(); }} />
