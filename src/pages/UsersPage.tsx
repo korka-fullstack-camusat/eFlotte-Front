@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, X, Users as UsersIcon, FileSpreadsheet, MessageSquare, Search, KeyRound, Car } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Users as UsersIcon, FileSpreadsheet, Search, KeyRound, Car } from "lucide-react";
 import toast from "react-hot-toast";
 import AppLayout from "@/components/layout/AppLayout";
 import Pagination from "@/components/Pagination";
@@ -9,6 +9,7 @@ import { userService, vehiculeService, chauffeurComptesService } from "@/service
 import ImportChauffeursModal from "@/components/users/ImportChauffeursModal";
 import RechercheVehicule from "@/components/users/RechercheVehicule";
 import MajVehiculesModal from "@/components/users/MajVehiculesModal";
+import ReinitialiserMotDePasseModal from "@/components/users/ReinitialiserMotDePasseModal";
 import type { UserAccount, Vehicule } from "@/types";
 
 
@@ -53,6 +54,7 @@ export default function UsersPage() {
   const [vehicules, setVehicules] = useState<Vehicule[]>([]);
   const [importOuvert, setImportOuvert] = useState(false);
   const [majVehiculesOuvert, setMajVehiculesOuvert] = useState(false);
+  const [aReinitialiser, setAReinitialiser] = useState<UserAccount | null>(null);
   const [recherche, setRecherche] = useState("");
   const [filtreRole, setFiltreRole] = useState("");
 
@@ -98,22 +100,10 @@ export default function UsersPage() {
           ? { username: form.username.trim(), telephone: form.telephone, vehicule_plaque: form.vehicule_plaque, role: "CHAUFFEUR", envoyer_sms: true }
           : { ...form, username: form.username.trim(), vehicule_plaque: "", filiale: "" });
         if (cree.sms === "ENVOYE") toast.success(`Compte créé · identifiants envoyés par SMS au ${cree.telephone}`, { duration: 6000 });
-        else if (cree.sms) toast(`Compte créé, mais SMS non envoyé : ${cree.sms_message ?? cree.sms}. Transmettez au chauffeur : identifiant « ${cree.username} », mot de passe « ${cree.mot_de_passe_initial} », ou réessayez avec « Envoyer les identifiants ».`, { icon: "⚠️", duration: 12000 });
+        else if (cree.sms) toast(`Compte créé, mais SMS non envoyé : ${cree.sms_message ?? cree.sms}. Transmettez au chauffeur : identifiant « ${cree.username} », mot de passe « ${cree.mot_de_passe_initial} », ou utilisez « Réinitialiser le mot de passe ».`, { icon: "⚠️", duration: 12000 });
         else toast.success("Utilisateur créé");
       }
       setModal(false);
-      load();
-    } catch (err: any) {
-      toast.error(messageErreur(err), { duration: 8000 });
-    }
-  };
-
-  const envoyerIdentifiants = async (u: UserAccount) => {
-    if (!confirm(`Remettre le mot de passe initial de ${u.full_name || u.username} et lui envoyer ses identifiants par SMS${u.telephone ? ` (${u.telephone})` : ""} ?\n\nIl devra choisir un nouveau mot de passe à la connexion.`)) return;
-    try {
-      const r = await chauffeurComptesService.envoyerIdentifiants(u.id);
-      if (r.sms === "ENVOYE") toast.success(`Identifiants envoyés par SMS à ${r.telephone}`);
-      else toast(`Mot de passe remis à « ${r.mot_de_passe_initial} ». SMS non envoyé : ${r.message ?? r.sms}`, { icon: "⚠️", duration: 8000 });
       load();
     } catch (err: any) {
       toast.error(messageErreur(err), { duration: 8000 });
@@ -212,11 +202,11 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-2.5 text-center">
                       <div className="flex items-center justify-center gap-2">
-                        {u.role === "CHAUFFEUR" && (
-                          <button onClick={() => envoyerIdentifiants(u)} aria-label={`Envoyer les identifiants à ${u.username}`}
-                            title="Remettre le mot de passe initial et envoyer les identifiants par SMS"
-                            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-camublue-900 transition">
-                            <MessageSquare size={14} />
+                        {u.username !== currentUser?.username && (
+                          <button onClick={() => setAReinitialiser(u)} aria-label={`Réinitialiser le mot de passe de ${u.username}`}
+                            title="Réinitialiser le mot de passe (SMS à la personne)"
+                            className="p-1.5 rounded-lg hover:bg-amber-50 text-gray-500 hover:text-amber-600 transition">
+                            <KeyRound size={14} />
                           </button>
                         )}
                         <button onClick={() => openEdit(u)} aria-label={`Modifier ${u.username}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-camublue-900 transition">
@@ -343,6 +333,10 @@ export default function UsersPage() {
       {majVehiculesOuvert && (
         <MajVehiculesModal onClose={() => setMajVehiculesOuvert(false)}
           onAjoutes={() => vehiculeService.getAll().then(setVehicules).catch(() => {})} />
+      )}
+      {aReinitialiser && (
+        <ReinitialiserMotDePasseModal user={aReinitialiser} motDePasseDefaut={motDePasseInitial}
+          onClose={() => setAReinitialiser(null)} onFait={() => { setAReinitialiser(null); load(); }} />
       )}
       {importOuvert && <ImportChauffeursModal onClose={() => setImportOuvert(false)} onImporte={load} />}
     </AppLayout>

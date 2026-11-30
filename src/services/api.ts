@@ -365,6 +365,9 @@ export const userService = {
   remove: async (id: number): Promise<void> => {
     await axios.delete(`/api/auth/users/${id}`);
   },
+  /** Mot de passe par défaut remis, à changer à la prochaine connexion ; SMS à la personne. */
+  reinitialiserMotDePasse: async (id: number): Promise<{ username: string; telephone: string | null; mot_de_passe_initial: string; sms: "ENVOYE" | "ECHEC" | "NON_CONFIGURE" | "SANS_NUMERO"; message: string | null }> =>
+    (await axios.post(`/api/auth/users/${id}/reinitialiser-mot-de-passe`)).data,
 };
 
 export const chauffeurComptesService = {
