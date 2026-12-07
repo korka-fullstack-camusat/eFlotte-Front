@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X, ClipboardCheck, AlertTriangle, ImageOff, Loader2 } from "lucide-react";
+import BoutonPdf from "./BoutonPdf";
 import { inspectionService } from "@/services/inspections";
 import type { ChecklistModele, RapportDetail } from "@/types";
 import { useModele } from "./useModele";
@@ -184,9 +185,12 @@ export default function RapportDetailModal({ rapportId, onClose }: { rapportId: 
               {rapport && <p className="text-white/70 text-xs">{formatDate(rapport.created_at, true)}</p>}
             </div>
           </div>
-          <button onClick={onClose} aria-label="Fermer" className="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
-            <X size={16} className="text-white" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <BoutonPdf rapportId={rapportId} variante="clair" label="Exporter PDF" />
+            <button onClick={onClose} aria-label="Fermer" className="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+              <X size={16} className="text-white" />
+            </button>
+          </div>
         </div>
         <div className="overflow-y-auto p-5">
           {erreur || erreurModele ? (

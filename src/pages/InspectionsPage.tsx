@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
-  Smartphone, Users, CheckCircle2, Clock, AlertTriangle, BellRing, Search, X, Loader2, RefreshCw, Send, CalendarRange, Eye,
+  Smartphone, Users, CheckCircle2, Clock, AlertTriangle, BellRing, Search, X, Loader2, RefreshCw, Send, CalendarRange, Eye, FileSpreadsheet,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import AppLayout from "@/components/layout/AppLayout";
 import { KpiCard } from "@/components/charts";
 import Pagination from "@/components/Pagination";
 import RapportDetailModal from "@/components/inspections/RapportDetailModal";
+import BoutonPdf from "@/components/inspections/BoutonPdf";
 import { StatutRapport, formatDate, formatKm } from "@/components/inspections/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { inspectionService } from "@/services/inspections";
@@ -138,6 +139,7 @@ export default function InspectionsPage() {
   const [rapports, setRapports] = useState<RapportPage | null>(null);
   const [chargementRapports, setChargementRapports] = useState(false);
   const [erreurRapports, setErreurRapports] = useState(false);
+  const [exportIncidents, setExportIncidents] = useState(false);
 
   const chargerSuivi = useCallback(() => {
     setErreurSuivi(false);
@@ -159,6 +161,20 @@ export default function InspectionsPage() {
   // Chauffeur ou période : on bascule sur la liste des rapports
   const choisirChauffeur = (c: SuiviChauffeur | null) => { setChauffeur(c); setPage(1); if (c) setOnglet("rapports"); };
   const setPeriode = (k: "date_debut" | "date_fin", v: string) => { setFiltre(k, v); if (v) setOnglet("rapports"); };
+  const exporterIncidents = async () => {
+    setExportIncidents(true);
+    try {
+      const n = await inspectionService.exporterIncidents({
+        user_id: chauffeur?.user_id, date_debut: filtres.date_debut, date_fin: filtres.date_fin,
+      });
+      if (n) toast.success(`${n} incident${n > 1 ? "s" : ""} critique${n > 1 ? "s" : ""} exporté${n > 1 ? "s" : ""}`);
+      else toast("Aucun point critique non conforme pour cette sélection.", { icon: "ℹ️" });
+    } catch {
+      toast.error("Export des incidents impossible");
+    } finally {
+      setExportIncidents(false);
+    }
+  };
   const periodeActive = !!(filtres.date_debut || filtres.date_fin);
   const filtresActifs = !!(chauffeur || filtres.statut || periodeActive);
 
@@ -216,6 +232,11 @@ export default function InspectionsPage() {
                 </button>
               ))}
             </div>
+            <button onClick={exporterIncidents} disabled={exportIncidents}
+              title="Excel des points critiques non conformes (période et chauffeur sélectionnés)"
+              className="flex items-center gap-2 px-4 py-2 border border-red-200 bg-white text-red-700 hover:bg-red-50 rounded-xl text-sm font-semibold transition shadow-sm disabled:opacity-60">
+              {exportIncidents ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />}<span>Exportation incident</span>
+            </button>
             {!isViewer && enRetard > 0 && (
               <button onClick={() => setRelance({ cible: "retard", message: "" })}
                 className="flex items-center gap-2 px-4 py-2 bg-camublue-900 hover:bg-camublue-900/90 text-white rounded-xl text-sm font-semibold transition shadow-sm">
@@ -275,7 +296,7 @@ export default function InspectionsPage() {
                     <th scope="col" className="text-left px-4 py-2.5 font-semibold">Dernier rapport</th>
                     <th scope="col" className="text-center px-4 py-2.5 font-semibold">Rapports</th>
                     <th scope="col" className="text-left px-4 py-2.5 font-semibold">Relances en attente</th>
-                    <th scope="col" className="text-center px-4 py-2.5 font-semibold">Action</th>
+                    <th scope="col" className="text-center px-4 py-2.5 font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
@@ -376,7 +397,7 @@ export default function InspectionsPage() {
                       <th scope="col" className="text-left px-4 py-2.5 font-semibold">Véhicule</th>
                       <th scope="col" className="text-right px-4 py-2.5 font-semibold">Kilométrage</th>
                       <th scope="col" className="text-left px-4 py-2.5 font-semibold">Statut</th>
-                      <th scope="col" className="text-center px-4 py-2.5 font-semibold">Action</th>
+                      <th scope="col" className="text-center px-4 py-2.5 font-semibold">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
@@ -395,7 +416,10 @@ export default function InspectionsPage() {
                         <td className="px-4 py-2.5 text-gray-600 text-right whitespace-nowrap">{formatKm(r.kilometrage)}</td>
                         <td className="px-4 py-2.5"><StatutRapport rapport={r} /></td>
                         <td className="px-4 py-2.5 text-center" onClick={e => e.stopPropagation()}>
-                          <BoutonVoir onClick={() => setDetail(r.id)} label={`Voir le rapport du ${formatDate(r.created_at, true)}`} />
+                          <div className="inline-flex items-center gap-1.5">
+                            <BoutonVoir onClick={() => setDetail(r.id)} label={`Voir le rapport du ${formatDate(r.created_at, true)}`} />
+                            <BoutonPdf rapportId={r.id} label="" />
+                          </div>
                         </td>
                       </tr>
                     ))}
