@@ -49,3 +49,52 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ── Animation de Noël (src/components/noel) ─────────────────────────────── */
+@keyframes noel-scintille {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.noel-lumiere { animation: noel-scintille 2s ease-in-out infinite; }
+
+@keyframes noel-pancarte-descente {
+  0% { transform: translate(-50%, -110%); }
+  65% { transform: translate(-50%, 6%); }
+  82% { transform: translate(-50%, -2%); }
+  100% { transform: translate(-50%, 0); }
+}
+@keyframes noel-pancarte-remontee {
+  from { transform: translate(-50%, 0); opacity: 1; }
+  to { transform: translate(-50%, -110%); opacity: 0; }
+}
+@keyframes noel-pancarte-balance {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+.noel-pancarte-descente { animation: noel-pancarte-descente 0.9s ease-out both; }
+.noel-pancarte-remontee { animation: noel-pancarte-remontee 0.7s ease-in both; }
+.noel-pancarte-balance { transform-origin: top center; animation: noel-pancarte-balance 3s ease-in-out 0.9s infinite; }
+
+/* Bonnet sur le logo, boucle de 12 s : chute, deux rebonds, balancement, petit saut, envol */
+@keyframes noel-bonnet {
+  0%   { transform: translateY(-220%); opacity: 0; }
+  3%   { opacity: 1; }
+  9%   { transform: translateY(0) scale(1.12, 0.84); }
+  13%  { transform: translateY(-35%) scale(0.95, 1.05); }
+  17%  { transform: translateY(0) scale(1.07, 0.9); }
+  20%  { transform: translateY(-12%) scale(1); }
+  23%  { transform: translateY(0) scale(1.03, 0.96); }
+  26%  { transform: translateY(0) scale(1) rotate(0); }
+  33%  { transform: rotate(5deg); }
+  41%  { transform: rotate(-5deg); }
+  48%  { transform: translateY(0) rotate(0); }
+  52%  { transform: translateY(-30%) rotate(-3deg); }
+  56%  { transform: translateY(0) scale(1.06, 0.92); }
+  59%  { transform: translateY(0) scale(1); }
+  66%  { transform: rotate(5deg); }
+  74%  { transform: rotate(-5deg); }
+  82%  { transform: translateY(0) rotate(0); opacity: 1; }
+  93%  { transform: translateY(-220%) rotate(-12deg); opacity: 0; }
+  100% { transform: translateY(-220%); opacity: 0; }
+}
+.noel-bonnet { transform-origin: 50% 90%; animation: noel-bonnet 12s ease-in-out infinite; }

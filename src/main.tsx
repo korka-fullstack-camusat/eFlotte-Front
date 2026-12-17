@@ -7,6 +7,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { AnneeProvider } from "./contexts/AnneeContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { invalidateAll } from "./lib/apiCache";
+import AnimationNoel from "./components/noel/AnimationNoel";
 import "./index.css";
 
 if (import.meta.env.VITE_API_URL) {
@@ -36,6 +37,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <AnneeProvider>
             <App />
+            <AnimationNoel />
           </AnneeProvider>
         </AuthProvider>
       </ThemeProvider>

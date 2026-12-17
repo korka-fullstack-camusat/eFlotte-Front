@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { EVENEMENT_CONNEXION } from "@/components/noel/saison";
 import axios from "axios";
 import { invalidateAll } from "@/lib/apiCache";
 
@@ -71,6 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(authUser);
       localStorage.setItem(TOKEN_KEY, data.access_token);
       localStorage.setItem(USER_KEY, JSON.stringify(authUser));
+      // La pancarte de vœux repasse juste après la connexion (période des fêtes)
+      window.dispatchEvent(new Event(EVENEMENT_CONNEXION));
       return authUser;
     } finally {
       setLoading(false);

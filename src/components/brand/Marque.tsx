@@ -1,5 +1,4 @@
-import ChapeauNoel from "@/components/noel/ChapeauNoel";
-import { estPeriodeDesFetes } from "@/components/noel/saison";
+import CamusatLogo from "@/components/noel/CamusatLogo";
 
 /** Logo Camusat + « eFlotte - Camusat » (barre latérale, connexion, accueil). */
 const TAILLES = {
@@ -13,14 +12,7 @@ export default function Marque({ taille = "md", className = "" }: { taille?: key
   const t = TAILLES[taille];
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <span className="relative shrink-0">
-        <img src="/camusat-logo.png" alt="" aria-hidden="true" width={256} height={256}
-          className={`${t.logo} object-contain`} />
-        {/* Période des fêtes : bonnet de Noël sur le logo */}
-        {estPeriodeDesFetes() && (
-          <ChapeauNoel className="absolute -top-[42%] -left-[22%] w-[85%] -rotate-[18deg] drop-shadow-sm" />
-        )}
-      </span>
+      <CamusatLogo className={`${t.logo} shrink-0`} />
       <span className={`${t.texte} font-extrabold text-camublue-900 tracking-tight whitespace-nowrap`}>
         eFlotte - Camusat
       </span>
