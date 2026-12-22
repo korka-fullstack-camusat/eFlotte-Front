@@ -53,6 +53,14 @@ export const inspectionService = {
     const r = await axios.get(`${BASE}/rapports/${id}/pdf`, { responseType: "blob", timeout: 0 });
     enregistrer(r.data, r.headers["content-disposition"], `checklist_${id}.pdf`);
   },
+  /** Excel complet des checklists (filtres de la liste) ; renvoie le nombre de checklists exportées. */
+  exporterChecklists: async (filters: RapportsFilters & { user_id?: number }): Promise<number> => {
+    const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== "" && v != null));
+    const r = await axios.get(`${BASE}/checklists/excel`, { params, responseType: "blob", timeout: 0 });
+    const nombre = Number(r.headers["x-nombre-checklists"] ?? 0);
+    if (nombre > 0) enregistrer(r.data, r.headers["content-disposition"], "checklists.xlsx");
+    return nombre;
+  },
   /** Excel des points critiques non conformes (filtres de la liste) ; renvoie le nombre d'incidents. */
   exporterIncidents: async (filters: Omit<RapportsFilters, "statut">): Promise<number> => {
     const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== "" && v != null));

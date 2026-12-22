@@ -161,6 +161,19 @@ export default function InspectionsPage() {
   // Chauffeur ou période : on bascule sur la liste des rapports
   const choisirChauffeur = (c: SuiviChauffeur | null) => { setChauffeur(c); setPage(1); if (c) setOnglet("rapports"); };
   const setPeriode = (k: "date_debut" | "date_fin", v: string) => { setFiltre(k, v); if (v) setOnglet("rapports"); };
+  const [exportChecklists, setExportChecklists] = useState(false);
+  const exporterChecklists = async () => {
+    setExportChecklists(true);
+    try {
+      const n = await inspectionService.exporterChecklists({ ...filtres, user_id: chauffeur?.user_id });
+      if (n) toast.success(`${n} checklist${n > 1 ? "s" : ""} exportée${n > 1 ? "s" : ""}`);
+      else toast("Aucune checklist pour cette sélection.", { icon: "ℹ️" });
+    } catch {
+      toast.error("Export des checklists impossible");
+    } finally {
+      setExportChecklists(false);
+    }
+  };
   const exporterIncidents = async () => {
     setExportIncidents(true);
     try {
@@ -232,6 +245,11 @@ export default function InspectionsPage() {
                 </button>
               ))}
             </div>
+            <button onClick={exporterChecklists} disabled={exportChecklists}
+              title="Excel complet des checklists : toutes les réponses (statut, période et chauffeur sélectionnés)"
+              className="flex items-center gap-2 px-4 py-2 bg-camublue-900 hover:bg-camublue-900/90 text-white rounded-xl text-sm font-semibold transition shadow-sm disabled:opacity-60">
+              {exportChecklists ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />}<span>Exporter les checklists</span>
+            </button>
             <button onClick={exporterIncidents} disabled={exportIncidents}
               title="Excel des points critiques non conformes (période et chauffeur sélectionnés)"
               className="flex items-center gap-2 px-4 py-2 border border-red-200 bg-white text-red-700 hover:bg-red-50 rounded-xl text-sm font-semibold transition shadow-sm disabled:opacity-60">
