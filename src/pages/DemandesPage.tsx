@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  Inbox, ArrowUpFromLine, Wrench, Droplets, Search, X, Loader2, RefreshCw, Phone, MapPin, Gauge, UserCog, Mail, CheckCircle2, Trash2, AlertTriangle,
+  Inbox, ArrowUpFromLine, Wrench, Droplets, Search, X, Loader2, RefreshCw, Phone, MapPin, Gauge, UserCog, Mail, CheckCircle2, Trash2, AlertTriangle, FileSpreadsheet,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import AppLayout from "@/components/layout/AppLayout";
@@ -239,6 +239,20 @@ export default function DemandesPage() {
     return () => window.clearTimeout(t);
   }, [recherche]);
 
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const exporter = async () => {
+    setExportEnCours(true);
+    try {
+      const n = await demandeService.exporter({ nature, statut, q });
+      if (n) toast.success(`${n} demande${n > 1 ? "s" : ""} exportée${n > 1 ? "s" : ""}`);
+      else toast("Aucune demande à exporter avec ces filtres", { icon: "ℹ️" });
+    } catch {
+      toast.error("Export Excel impossible");
+    } finally {
+      setExportEnCours(false);
+    }
+  };
+
   const charger = useCallback(() => {
     setChargement(true); setErreur(false);
     demandeService.stats().then(setStats).catch(() => {});
@@ -268,10 +282,17 @@ export default function DemandesPage() {
             {stats && <> · {stats.nouvelles ? <strong className="text-red-600">{stats.nouvelles} à traiter</strong> : "aucune en attente"}</>}
           </p>
         </div>
-        <button onClick={() => { charger(); rafraichirDemandesNouvelles(); }} disabled={chargement}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white ring-1 ring-gray-200 text-sm font-semibold text-camublue-900 hover:bg-camublue-900/10 disabled:opacity-60">
-          <RefreshCw size={15} className={chargement ? "animate-spin" : ""} aria-hidden /> Actualiser
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => { charger(); rafraichirDemandesNouvelles(); }} disabled={chargement}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white ring-1 ring-gray-200 text-sm font-semibold text-camublue-900 hover:bg-camublue-900/10 disabled:opacity-60">
+            <RefreshCw size={15} className={chargement ? "animate-spin" : ""} aria-hidden /> Actualiser
+          </button>
+          <button onClick={exporter} disabled={exportEnCours}
+            title="Exporter en Excel les demandes affichées (filtres en cours)"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-camublue-900 hover:bg-camublue-900/90 text-white text-sm font-semibold shadow-sm disabled:opacity-60">
+            {exportEnCours ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <FileSpreadsheet size={15} aria-hidden />} Exporter en Excel
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
